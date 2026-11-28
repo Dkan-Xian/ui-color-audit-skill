@@ -1,0 +1,5 @@
+# 统一换行符：仓库内存 LF，Windows 检出时按需转换
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
