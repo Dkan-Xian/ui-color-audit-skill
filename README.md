@@ -76,3 +76,9 @@ python scripts/extract_palette.py --image ref.png --name "奶油橄榄" \
 - 所有阈值可用命令行覆盖，默认值取自该文档
 - 提取出的条目恒为 `candidate`，代码中没有任何路径能产出 `approved`
 - `audit_palette.py` 的 WCAG/APCA/ΔE00 均用公开基准值校验（21.00 / 106.04 / 2.0425）
+
+- ## 许可证
+
+[MIT](LICENSE) © 2026 Dkan-Xian
+
+可自由使用、修改、分发，包括商业用途，保留版权声明即可。
