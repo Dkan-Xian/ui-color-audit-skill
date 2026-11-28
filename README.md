@@ -5,6 +5,10 @@ UI / 品牌配色审计 Skill，遵循 Agent Skills 开放标准，可在 DSH、
 配色沉淀 + 量化审计：把优秀参考图提取成固定方案入库；对新设计按九轮流水线逐项校验，
 基于 OKLCH / APCA / WCAG / ΔE00 给出**可验证的数值**，而不是审美形容词。
 
+> **已在 Agensi 市场上架（免费）**：
+> <https://www.agensi.io/skills/ui-brand-palette-audit-oklch-apca>
+> — 不想手动 clone 的话，可以在那儿一键装到 Claude Code / Cursor / Codex 等 20+ agent。
+
 ## 能力
 
 - 三种工作流：素材入库 / 正式审计 / 生成候选配色
@@ -37,11 +41,11 @@ ui-color-audit-skill/
 
 ## 安装
 
-**DSH**：放进 `~/.agents/skills/` 即可，下次会话自动扫描。
+**DSH / Claude Code / Codex**：把整个文件夹放进对应的 skills 目录（`~/.agents/skills/`、`~/.claude/skills/`），下次会话自动扫描。
 
-```bash
-git clone <repo> ~/.agents/skills/ui-color-audit-skill
-```
+**Agensi 市场**：在 <https://www.agensi.io/skills/ui-brand-palette-audit-oklch-apca> 一键安装（免费），不用手动放文件夹。
+
+> 从仓库下载时，直接取 ZIP、解压后把文件夹改名为 `ui-color-audit-skill` 即可，不需要任何版本管理工具。
 
 **Claude Code / Codex**：放到各自的 skills 目录（`~/.claude/skills/`、`~/.agents/skills/`）。
 
