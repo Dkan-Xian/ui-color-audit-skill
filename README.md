@@ -46,9 +46,7 @@ ui-color-audit-skill/
 **Agensi 市场**：在 <https://www.agensi.io/skills/ui-brand-palette-audit-oklch-apca> 一键安装（免费），不用手动放文件夹。
 
 > 从仓库下载时，直接取 ZIP、解压后把文件夹改名为 `ui-color-audit-skill` 即可，不需要任何版本管理工具。
-
-**Claude Code / Codex**：放到各自的 skills 目录（`~/.claude/skills/`、`~/.agents/skills/`）。
-
+> 
 > ⚠️ 不要把本 Skill 的全部内容合并成单段 System Prompt。
 > 宿主是渐进加载的：`SKILL.md` 触发时才载入，`references/*` 只在需要时读取。
 > 全部合并会让数万字符常驻每一轮对话。
