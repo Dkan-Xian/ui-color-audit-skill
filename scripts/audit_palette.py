@@ -126,6 +126,20 @@ def _in_gamut(rgb: tuple[float, float, float], eps: float = 1e-4) -> bool:
     return all(-eps <= c <= 1 + eps for c in rgb)
 
 
+
+def hex_to_oklch(hex_color: str) -> tuple[float, float, float]:
+    """sRGB hex -> OKLCH。用于输入只给 hex（palette-schema 的角色就只存 hex）时补齐。"""
+    r, g, b = (srgb_to_linear(c) for c in hex_to_rgb(hex_color))
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l_, m_, s_ = l ** (1 / 3), m ** (1 / 3), s ** (1 / 3)
+    L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+    A = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+    B = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+    return (L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360.0)
+
+
 def oklch_to_hex(L: float, C: float, H: float) -> str:
     """超出 sRGB 时按「降彩度、保亮度与色相」映射，再转 hex。"""
     def to_lin(c: float) -> tuple[float, float, float]:
@@ -226,6 +240,27 @@ def delta_e_00(lab1, lab2) -> float:
     )
 
 
+def count_hues_by_angle(angles: list, tol: float) -> int:
+    """按色相角差聚类：相邻角差 <= tol 视为同一色相（圆形）。
+
+    依据 color-engine.md §2：色相判定只看角度，不看明度/彩度差。
+    ΔE00 只用于「重复色」判定，不参与色相计数。
+    """
+    if not angles:
+        return 0
+    hs = sorted(a % 360.0 for a in angles)
+    groups = [[hs[0]]]
+    for h in hs[1:]:
+        if h - groups[-1][-1] <= tol:
+            groups[-1].append(h)
+        else:
+            groups.append([h])
+    # 首尾环绕合并（0° 与 359° 属同一色相）
+    if len(groups) > 1 and (groups[0][0] + 360.0 - groups[-1][-1]) <= tol:
+        groups[0].extend(groups.pop())
+    return len(groups)
+
+
 def count_hues_by_delta_e(labs: list, threshold: float) -> int:
     """按 ΔE00 > threshold 才算独立色相来计数（规范 §2 口径）。
 
@@ -272,7 +307,8 @@ def normalize(raw: dict) -> dict:
                 L = L / 100.0
             hexv = hexv or oklch_to_hex(L, C, H)
         elif hexv:
-            oklch = None  # 输入未给 oklch 时，L/C/H 相关字段按缺失处理
+            # 只给了 hex：现场换算 OKLCH，否则色相计数与饱和度判定会全部失效
+            oklch = list(hex_to_oklch(str(hexv)))
         else:
             raise ValueError(f"{name}: 需要 hex 或 oklch 之一")
 
@@ -300,6 +336,11 @@ def area_to_fraction(v) -> float | None:
     return round(f, 4)
 
 
+def _is_base_role(role) -> bool:
+    """基底角色：只有它们用“低饱和基底色”这个标注才有意义。"""
+    return str(role or "").strip().lower() in {"bg", "background", "base", "surface", "neutral"}
+
+
 def audit(raw: dict, args) -> dict:
     data = normalize(raw)
     pal = data["palette"]
@@ -310,7 +351,9 @@ def audit(raw: dict, args) -> dict:
     for i in range(len(pal)):
         for j in range(i + 1, len(pal)):
             a, b = pal[i], pal[j]
-            lc = apca_lc(a["hex"], b["hex"])
+            # pair 约定为 [背景, 前景]：APCA 是方向性的 Lc(文字, 背景)，
+            # 顺序写反会让符号含义颠倒（正=深字浅底）
+            lc = apca_lc(b["hex"], a["hex"])
             contrast.append({
                 "pair": [a["name"], b["name"]],
                 "wcag": round(wcag_contrast(a["hex"], b["hex"]), 2),
@@ -327,16 +370,14 @@ def audit(raw: dict, args) -> dict:
     branch = data["branch"]
     is_ui = branch == "ui"
 
-    # 3) hue_count：按 color-engine.md §2 —— ΔE00 > 10 才算独立色相
+    # 3) hue_count：按 color-engine.md §2 —— 色相角差 ΔH ≤ 容差视为同一色相
     hue_count = None
-    hue_labs = []
+    hues = []
     for c in pal:
         if c["oklch"] and c["oklch"][1] >= args.chroma_floor:
-            L, C, H = c["oklch"]
-            h = math.radians(H)
-            hue_labs.append((L, C * math.cos(h), C * math.sin(h)))
-    if hue_labs:
-        hue_count = count_hues_by_delta_e(hue_labs, args.hue_merge_delta_e)
+            hues.append(c["oklch"][2])
+    if hues:
+        hue_count = count_hues_by_angle(hues, args.hue_tolerance)
 
     # 4) lightness_delta：所有无序对的 ΔL（OKLCH L 的百分点差）
     lightness_delta = []
@@ -364,7 +405,8 @@ def audit(raw: dict, args) -> dict:
         elif C > sat_high:
             saturation_flag.append({"color_name": c["name"],
                                     "flag": "high_sat_warning", "C": round(C, 3)})
-        elif sat_low is not None and C <= sat_low:
+        elif sat_low is not None and C <= sat_low and _is_base_role(c.get("role")):
+            # 只标注基底角色：否则一个 UI 色板里几乎所有色都会被标成“低饱和”，失去区分度
             saturation_flag.append({"color_name": c["name"],
                                     "flag": "low_sat_base", "C": round(C, 3)})
 
@@ -399,7 +441,7 @@ def audit(raw: dict, args) -> dict:
             "branch": branch,
             "colors": len(pal),
             "thresholds_used": {
-                "hue_merge_delta_e": args.hue_merge_delta_e,
+                "hue_tolerance_deg": args.hue_tolerance,
                 "chroma_floor": args.chroma_floor,
                 "sat_high": sat_high,
                 "sat_ban": sat_ban,
@@ -434,8 +476,8 @@ def main() -> int:
                     help="审核分支（决定色相预算）")
     ap.add_argument("--mode", default=None, choices=["light", "dark"])
     # —— 以下阈值默认值取自 color-engine.md，可用参数覆盖 ——
-    ap.add_argument("--hue-merge-delta-e", type=float, default=10.0,
-                    help="ΔE00 低于此值视为同一色相（规范默认 10）")
+    ap.add_argument("--hue-tolerance", type=float, default=15.0,
+                    help="色相角差 ≤ 此值视为同一色相（规范默认 15°）")
     ap.add_argument("--chroma-floor", type=float, default=0.02,
                     help="低于此彩度视为无彩色，不计入 hue_count（默认 0.02）")
     ap.add_argument("--sat-high", type=float, default=None,

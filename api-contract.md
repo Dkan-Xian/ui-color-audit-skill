@@ -54,8 +54,9 @@
 字段说明：
 
 - `saturation_flag.flag` 取值：`high_sat_ban` / `high_sat_warning` / `low_sat_base`
-- `hue_count` 按 **ΔE00 > 10 才算独立色相** 合并计数
+- `hue_count` 按 **色相角差 ΔH ≤ 15° 同色相** 聚类计数（`--hue-tolerance` 可调）；ΔE00 只用于重复色判定
 - `apca` 带符号：正数 = 深字浅底，负数 = 浅字深底
+- `pair` 顺序约定为 **[背景, 前景]**，`apca` 按 `Lc(前景, 背景)` 计算
 - `meta` 是附加字段，不属于固定契约，用于复现与追责
 
 ### 命令行
@@ -68,7 +69,7 @@ python scripts/audit_palette.py --palette palette.json [--branch ui] [--mode dar
 
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
-| `--hue-merge-delta-e` | 10 | 色相合并阈值 |
+| `--hue-tolerance` | 15 | 色相角合并阈值（度） |
 | `--sat-high` / `--sat-ban` / `--sat-low` | 0.35 / 0.45 / 0.22（ui） | 饱和告警线 |
 | `--max-hues-ui` / `--max-hues-logo` | 3 / 6 | 色相预算 |
 | `--check-forbidden` | 开 | 禁用色命中检查 |
