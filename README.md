@@ -77,7 +77,7 @@ python scripts/extract_palette.py --image ref.png --name "奶油橄榄" \
 - 提取出的条目恒为 `candidate`，代码中没有任何路径能产出 `approved`
 - `audit_palette.py` 的 WCAG/APCA/ΔE00 均用公开基准值校验（21.00 / 106.04 / 2.0425）
 
-- ## 许可证
+## 许可证
 
 [MIT](LICENSE) © 2026 Dkan-Xian
 
