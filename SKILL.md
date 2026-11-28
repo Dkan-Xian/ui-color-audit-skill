@@ -37,7 +37,7 @@ description: "面向 Logo、广告海报、网页 UI、APP UI、电商包装、�
 1. **收集素材并判分支**：用户提供参考图、截图或品牌视觉；先按画面内容判断 `logo-ad` 还是 `ui`，记录来源（博主、网站、项目）。
 2. **提取色板**：运行提色脚本做初提：
    ```bash
-   python3 scripts/extract_palette.py --image <图片路径> --name "<方案名>" --scene ui-web,ui-app,logo --tags <标签> --vibe "<气质>"
+   python scripts/extract_palette.py --image "<图片路径>" --name "<方案名>" --scene ui-web,ui-app,logo --tags "<标签>" --vibe "<气质>"
    ```
    脚本输出条目 JSON；追加到配色库：加 `--store data/palettes.json --append`。
 3. **人工 / Agent 复核**（必做）：脚本聚类只是初提。按 `references/principles.md` 复核角色归属、色号取舍、面积权重；确认气质标签与适用场景。
@@ -50,7 +50,7 @@ description: "面向 Logo、广告海报、网页 UI、APP UI、电商包装、�
 2. **准备待审色板**：整理成脚本可读的 JSON（结构同库条目 `roles`）；设计图则先由视觉读图提取各色角色与面积。UI 多区块配色把分区色放进 `segment_colors`。
 3. **按九轮流水线校验**：顺序见 `references/polish-workflow.md` 第 3 节；第 2 轮色彩校验按 `references/color-engine.md` 执行。先跑诊断脚本取确定性数值：
    ```bash
-   python3 scripts/audit_palette.py --palette <待审色板.json> --branch <logo-ad|ui> [--reference <库条目id>]
+   python scripts/audit_palette.py --palette "<待审色板.json>" --branch "<logo-ad|ui>" [--reference "<库条目id>"]
    ```
    脚本输出：WCAG 对比度、面积比例、品牌 / 分区色相数量、明度差、饱和度标记、跨分支警告、对标差值；APCA、ΔE、CVD、色相漂移、色域溢出等未脚本化项，按 `references/color-engine.md` 人工或借助工具校验。
 4. **人工核定打分**：脚本分数为粗估；按 `references/rubric.md` 对应分支的量表逐项核定，先查一票否决项，再算总分与分级。`manual_review` 列出脚本无法判定、必须人工复核的维度。
@@ -65,8 +65,8 @@ description: "面向 Logo、广告海报、网页 UI、APP UI、电商包装、�
 2. **执行优化**：仅在使用者确认「继续优化」后，按意见修改色板（收敛色相、补对比度、降大面积高饱和、补双模式映射等）。
 3. **复审**：对优化后的成果重新跑诊断脚本，带上轮次与上轮结果做对比：
    ```bash
-   python3 scripts/audit_palette.py --palette <优化后色板.json> --branch <logo-ad|ui> \
-     --iteration <轮次> --previous <上一轮诊断.json>
+   python scripts/audit_palette.py --palette "<优化后色板.json>" --branch "<logo-ad|ui>" \
+     --iteration "<轮次>" --previous "<上一轮诊断.json>"
    ```
 4. **判定与征询门禁**（每轮复审后都执行）：
    - **通过**：否决项清零且总分 ≥80 → 告知结论 OK，**先询问使用者是否定稿入库**；确认后闭环结束。
